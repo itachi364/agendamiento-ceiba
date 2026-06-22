@@ -1,0 +1,349 @@
+# Tareas
+
+## Reglas De Ejecucion
+
+- No implementar codigo hasta que `requirements.md`, `design.md` y `tasks.md` sean confirmados explicitamente.
+- Antes de cada lote de mutaciones, listar archivos propuestos y pedir confirmacion.
+- Cada tarea de implementacion debe mapearse a requerimientos y criterios de aceptacion.
+- Cada comportamiento de negocio generado o modificado requiere pruebas.
+- La logica de negocio debe apuntar a 100% branch coverage.
+- No hacer commit ni push sin confirmacion explicita separada.
+
+## Lista De Tareas
+
+- [x] TASK-001: Confirmar especificaciones SDD
+  - Archivos:
+    - `specs/requirements.md`
+    - `specs/design.md`
+    - `specs/tasks.md`
+  - Dependencias:
+    - Ninguna
+  - Criterios de aceptacion:
+    - CA-019
+  - Pruebas requeridas:
+    - Ninguna
+  - Criterios de finalizacion:
+    - El usuario confirma requerimientos, diseno y tareas.
+  - Estado: Completado
+
+- [x] TASK-002: Crear estructura inicial del proyecto Maven con Spring Boot
+  - Archivos:
+    - `pom.xml`
+    - `src/main/java/com/ceiba/agendamiento/AgendamientoApplication.java`
+    - `src/main/resources/application.yml`
+    - `src/test/resources/application-test.yml`
+  - Dependencias:
+    - TASK-001
+  - Criterios de aceptacion:
+    - CA-021
+  - Pruebas requeridas:
+    - Prueba smoke del contexto de aplicacion.
+  - Criterios de finalizacion:
+    - El proyecto compila con Java 21 y Spring Boot 3.x.
+  - Estado: Completado
+
+- [x] TASK-003: Configurar calidad, cobertura y placeholders de SonarQube
+  - Archivos:
+    - `pom.xml`
+    - `sonar-project.properties`
+  - Dependencias:
+    - TASK-002
+  - Criterios de aceptacion:
+    - CA-020
+    - CA-021
+    - CA-024
+  - Pruebas requeridas:
+    - `mvn clean verify` ejecuta verificaciones JaCoCo.
+  - Criterios de finalizacion:
+    - El reporte XML de JaCoCo se genera en `target/site/jacoco/jacoco.xml`.
+    - El comando Sonar queda documentado con `sonar.projectKey=agendamiento-ceiba` y placeholders seguros para URL/token.
+  - Estado: Completado
+
+- [x] TASK-004: Implementar modelos de dominio y validaciones de valor
+  - Archivos:
+    - `src/main/java/com/ceiba/agendamiento/domain/model/*`
+    - `src/main/java/com/ceiba/agendamiento/domain/exception/*`
+    - `src/test/java/com/ceiba/agendamiento/domain/model/*Test.java`
+  - Dependencias:
+    - TASK-002
+  - Criterios de aceptacion:
+    - CA-001
+    - CA-002
+    - CA-004
+    - CA-006
+    - CA-007
+  - Pruebas requeridas:
+    - Pruebas unitarias para comportamiento de dominio de medico, paciente, cita y penalizacion.
+  - Criterios de finalizacion:
+    - El dominio no tiene dependencias de Spring ni AWS.
+    - Se cumple el objetivo de branch coverage para comportamiento de dominio generado.
+  - Estado: Completado
+
+- [x] TASK-005: Implementar politicas de agenda y festivos
+  - Archivos:
+    - `src/main/java/com/ceiba/agendamiento/domain/policy/SchedulePolicy.java`
+    - `src/main/java/com/ceiba/agendamiento/domain/port/HolidayProviderPort.java`
+    - `src/test/java/com/ceiba/agendamiento/domain/policy/SchedulePolicyTest.java`
+  - Dependencias:
+    - TASK-004
+  - Criterios de aceptacion:
+    - CA-008
+    - CA-011
+  - Pruebas requeridas:
+    - Pruebas de agenda entre semana.
+    - Pruebas de agenda sabado.
+    - Pruebas de rechazo de domingo.
+    - Pruebas de rechazo de festivo configurable.
+    - Pruebas de rechazo de franjas que no caen en bloques de 30 minutos.
+    - Pruebas de limites de horario.
+  - Criterios de finalizacion:
+    - La fuente de festivos queda abstraida mediante puerto.
+    - Las pruebas usan datos deterministas de festivos.
+  - Estado: Completado
+
+- [x] TASK-006: Implementar puertos de repositorio y casos de uso de aplicacion
+  - Archivos:
+    - `src/main/java/com/ceiba/agendamiento/domain/port/*`
+    - `src/main/java/com/ceiba/agendamiento/application/usecase/*`
+    - `src/main/java/com/ceiba/agendamiento/application/service/*`
+    - `src/test/java/com/ceiba/agendamiento/application/*`
+  - Dependencias:
+    - TASK-004
+    - TASK-005
+  - Criterios de aceptacion:
+    - CA-001 a CA-017
+    - CA-025 a CA-027
+  - Pruebas requeridas:
+    - Pruebas unitarias para registrar medico.
+    - Pruebas unitarias para registrar paciente y manejar documento duplicado.
+    - Pruebas unitarias para reserva de cita exitosa y todas las ramas de error.
+    - Pruebas unitarias para cancelacion con y sin penalizacion.
+    - Pruebas unitarias para bloqueo por penalizaciones.
+    - Pruebas unitarias para generacion de disponibilidad.
+    - Pruebas unitarias para reprogramacion exitosa y ramas de conflicto.
+    - Pruebas unitarias para idempotencia con misma clave/payload.
+    - Pruebas unitarias para rechazo de misma clave con payload diferente.
+  - Criterios de finalizacion:
+    - Los casos de uso dependen de puertos, no de adaptadores de infraestructura.
+    - Se cumple el objetivo de branch coverage para logica de negocio.
+  - Estado: Completado
+
+- [x] TASK-007: Implementar DTOs, mappers, controladores REST y manejo de errores
+  - Archivos:
+    - `src/main/java/com/ceiba/agendamiento/api/controller/*`
+    - `src/main/java/com/ceiba/agendamiento/api/dto/*`
+    - `src/main/java/com/ceiba/agendamiento/api/mapper/*`
+    - `src/main/java/com/ceiba/agendamiento/api/error/*`
+    - `src/test/java/com/ceiba/agendamiento/api/*`
+  - Dependencias:
+    - TASK-006
+  - Criterios de aceptacion:
+    - CA-001 a CA-018
+    - CA-025 a CA-027
+  - Pruebas requeridas:
+    - Pruebas API con MockMvc o RestAssured para codigos exitosos.
+    - Pruebas API para fallos de validacion.
+    - Pruebas API para formato de respuesta de error.
+    - Pruebas API para respuestas de conflicto.
+    - Pruebas API para `Idempotency-Key` en reserva, cancelacion y reprogramacion.
+  - Criterios de finalizacion:
+    - Los controladores no contienen logica de negocio.
+    - Los endpoints publicos coinciden con el alcance documentado de la API.
+  - Estado: Completado
+
+- [x] TASK-008: Implementar adaptadores DynamoDB y fuente configurable de festivos
+  - Archivos:
+    - `src/main/java/com/ceiba/agendamiento/infrastructure/dynamodb/*`
+    - `src/main/java/com/ceiba/agendamiento/infrastructure/persistence/*`
+    - `src/main/java/com/ceiba/agendamiento/infrastructure/holiday/*`
+    - `src/main/java/com/ceiba/agendamiento/infrastructure/idempotency/*`
+    - `src/main/resources/application.yml`
+    - `src/test/java/com/ceiba/agendamiento/infrastructure/*`
+  - Dependencias:
+    - TASK-006
+  - Criterios de aceptacion:
+    - CA-003
+    - CA-004
+    - CA-005
+    - CA-007
+    - CA-009
+    - CA-010
+    - CA-011
+    - CA-013
+    - CA-014
+    - CA-025
+    - CA-026
+    - CA-027
+  - Pruebas requeridas:
+    - Pruebas de integracion con DynamoDB Local o LocalStack.
+    - Pruebas de idempotencia del seed de medicos.
+    - Pruebas de unicidad de documento de paciente.
+    - Pruebas de consultas de citas por medico y paciente.
+    - Pruebas de consulta de penalizaciones por paciente/rango de fechas.
+    - Pruebas de escritura condicional de registros de idempotencia.
+    - Pruebas de TTL y recuperacion de resultado idempotente.
+  - Criterios de finalizacion:
+    - Los patrones de acceso principales evitan scans donde existen indices definidos.
+    - `IdempotencyRecords` evita efectos duplicados ante reintentos.
+    - No se commitean credenciales AWS.
+  - Estado: Completado
+
+- [x] TASK-008A: Implementar idempotencia para operaciones criticas de citas
+  - Archivos:
+    - `src/main/java/com/ceiba/agendamiento/domain/port/IdempotencyRepositoryPort.java`
+    - `src/main/java/com/ceiba/agendamiento/application/service/*Idempotency*`
+    - `src/main/java/com/ceiba/agendamiento/infrastructure/idempotency/*`
+    - `src/test/java/com/ceiba/agendamiento/application/*Idempotency*Test.java`
+    - `src/test/java/com/ceiba/agendamiento/infrastructure/idempotency/*Test.java`
+  - Dependencias:
+    - TASK-006
+    - TASK-008
+  - Criterios de aceptacion:
+    - CA-025
+    - CA-026
+    - CA-027
+  - Pruebas requeridas:
+    - Pruebas unitarias para misma `Idempotency-Key` y mismo payload.
+    - Pruebas unitarias para misma `Idempotency-Key` y payload diferente.
+    - Pruebas de integracion con escritura condicional en DynamoDB.
+    - Pruebas de que no se duplican citas ni penalizaciones ante reintentos.
+  - Criterios de finalizacion:
+    - Reserva, cancelacion y reprogramacion son idempotentes.
+    - El almacenamiento idempotente usa TTL y no guarda datos sensibles innecesarios.
+  - Estado: Completado
+
+- [x] TASK-009: Implementar pruebas de flujos criticos backend
+  - Archivos:
+    - `src/test/java/com/ceiba/agendamiento/flow/*`
+  - Dependencias:
+    - TASK-007
+    - TASK-008
+    - TASK-008A
+  - Criterios de aceptacion:
+    - CA-011
+    - CA-013
+    - CA-014
+    - CA-016
+    - CA-017
+    - CA-025
+    - CA-026
+    - CA-027
+  - Pruebas requeridas:
+    - Registrar paciente -> disponibilidad -> crear cita -> listar citas.
+    - Crear cita -> cancelar tarde -> penalizacion.
+    - Tres penalizaciones -> agendamiento bloqueado.
+    - Crear cita -> reprogramar -> cita anterior cancelada y nueva programada.
+    - Reintentar reserva, cancelacion y reprogramacion con misma `Idempotency-Key` -> no se duplican efectos.
+  - Criterios de finalizacion:
+    - Los flujos criticos del MVP corren automaticamente en `mvn clean verify`.
+  - Estado: Completado
+
+- [x] TASK-010: Implementar pruebas de arquitectura
+  - Archivos:
+    - `src/test/java/com/ceiba/agendamiento/architecture/ArchitectureTest.java`
+  - Dependencias:
+    - TASK-002
+  - Criterios de aceptacion:
+    - CA-019
+    - CA-021
+  - Pruebas requeridas:
+    - Reglas ArchUnit para independencia del dominio.
+    - Reglas ArchUnit para evitar que controladores dependan directamente de repositorios de infraestructura.
+  - Criterios de finalizacion:
+    - Las pruebas de arquitectura corren en `mvn clean verify`.
+  - Estado: Completado
+
+- [x] TASK-011: Agregar soporte OpenAPI/Swagger
+  - Archivos:
+    - `pom.xml`
+    - `src/main/resources/application.yml`
+    - Anotaciones API donde aplique
+  - Dependencias:
+    - TASK-007
+  - Criterios de aceptacion:
+    - CA-022
+  - Pruebas requeridas:
+    - Prueba smoke del endpoint de documentacion API si es practico.
+  - Criterios de finalizacion:
+    - Swagger UI esta disponible en `/swagger-ui.html`.
+  - Estado: Completado
+
+- [x] TASK-012: Crear infraestructura AWS SAM
+  - Archivos:
+    - `infrastructure/sam/template.yaml`
+  - Dependencias:
+    - TASK-002
+    - TASK-008
+  - Criterios de aceptacion:
+    - CA-023
+    - CA-024
+  - Pruebas requeridas:
+    - `sam validate` cuando SAM CLI este disponible.
+    - Revision del template para IAM de minimo privilegio y recursos de bajo costo.
+  - Criterios de finalizacion:
+    - El template SAM define Lambda, HTTP API, tablas DynamoDB, tabla `IdempotencyRecords`, variables de entorno, IAM, TTL y retencion de logs.
+  - Estado: Completado
+
+- [x] TASK-013: Crear workflow de CI
+  - Archivos:
+    - `.github/workflows/ci.yml`
+  - Dependencias:
+    - TASK-003
+    - TASK-009
+    - TASK-010
+  - Criterios de aceptacion:
+    - CA-020
+    - CA-021
+    - CA-024
+  - Pruebas requeridas:
+    - Comando del workflow documentado como `mvn clean verify`.
+  - Criterios de finalizacion:
+    - CI ejecuta build, pruebas y verificacion de cobertura.
+  - Estado: Completado
+
+- [x] TASK-014: Crear documentacion
+  - Archivos:
+    - `README.md`
+    - `docs/architecture.md`
+    - `docs/api-examples.md`
+    - `docs/testing-strategy.md`
+    - `docs/deployment-aws.md`
+    - `.env.example`
+    - `.gitignore`
+  - Dependencias:
+    - TASK-002 a TASK-013
+  - Criterios de aceptacion:
+    - CA-022
+    - CA-024
+  - Pruebas requeridas:
+    - Revision de documentacion contra archivos y comandos reales.
+  - Criterios de finalizacion:
+    - README explica ejecucion local, pruebas, Swagger, Sonar, placeholders de entorno, despliegue AWS SAM y consideraciones de costo Free Tier.
+    - No se documentan ni commitean secretos reales.
+  - Estado: Completado
+
+- [x] TASK-015: Validacion final y reporte de implementacion
+  - Archivos:
+    - No requiere archivo nuevo salvo que se aprueben correcciones.
+  - Dependencias:
+    - TASK-002 a TASK-014
+  - Criterios de aceptacion:
+    - CA-001 a CA-027
+  - Pruebas requeridas:
+    - `mvn clean verify`
+    - `mvn clean verify sonar:sonar` cuando el entorno Sonar este disponible.
+    - `sam validate` cuando SAM CLI este disponible.
+  - Criterios de finalizacion:
+    - El reporte final incluye archivos cambiados, comandos ejecutados, resultados de pruebas, branch coverage, estado Sonar o comando pendiente, validacion IaC y propuesta de commit Gitmoji.
+  - Estado: Completado
+
+
+
+
+
+
+
+
+
+
+

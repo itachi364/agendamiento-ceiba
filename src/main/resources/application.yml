@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: agendamiento-ceiba
+
+server:
+  port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  persistence:
+    type: memory
+  holidays:
+    dates: ${HOLIDAY_DATES:}
+  dynamodb:
+    region: ${AWS_REGION:us-east-1}
+    endpoint: ${DYNAMODB_ENDPOINT:}
+    doctors-table: ${DYNAMODB_DOCTORS_TABLE:Doctors}
+    patients-table: ${DYNAMODB_PATIENTS_TABLE:Patients}
+    appointments-table: ${DYNAMODB_APPOINTMENTS_TABLE:Appointments}
+    penalties-table: ${DYNAMODB_PENALTIES_TABLE:Penalties}
+    idempotency-table: ${DYNAMODB_IDEMPOTENCY_TABLE:IdempotencyRecords}

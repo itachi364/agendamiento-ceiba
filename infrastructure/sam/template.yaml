@@ -1,0 +1,224 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Backend serverless para agendamiento-ceiba con API Gateway, Lambda Java 21 y DynamoDB.
+
+Globals:
+  Function:
+    Runtime: java21
+    MemorySize: 1024
+    Timeout: 30
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        APP_PERSISTENCE_TYPE: dynamodb
+        DYNAMODB_DOCTORS_TABLE: !Ref DoctorsTable
+        DYNAMODB_PATIENTS_TABLE: !Ref PatientsTable
+        DYNAMODB_APPOINTMENTS_TABLE: !Ref AppointmentsTable
+        DYNAMODB_PENALTIES_TABLE: !Ref PenaltiesTable
+        DYNAMODB_IDEMPOTENCY_TABLE: !Ref IdempotencyRecordsTable
+        HOLIDAY_DATES: !Ref HolidayDates
+
+Parameters:
+  HolidayDates:
+    Type: String
+    Default: ''
+    Description: Lista de festivos en formato yyyy-MM-dd separados por coma.
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: agendamiento-ceiba-api
+      CodeUri: ../../target/agendamiento-ceiba-0.1.0-SNAPSHOT-lambda.jar
+      Handler: com.ceiba.agendamiento.infrastructure.lambda.StreamLambdaHandler::handleRequest
+      Events:
+        ProxyApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+        RootApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /
+            Method: ANY
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:BatchGetItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:ConditionCheckItem
+                - dynamodb:DeleteItem
+                - dynamodb:DescribeTable
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:Query
+                - dynamodb:Scan
+                - dynamodb:UpdateItem
+              Resource:
+                - !GetAtt DoctorsTable.Arn
+                - !GetAtt PatientsTable.Arn
+                - !Sub '${PatientsTable.Arn}/index/*'
+                - !GetAtt AppointmentsTable.Arn
+                - !Sub '${AppointmentsTable.Arn}/index/*'
+                - !GetAtt PenaltiesTable.Arn
+                - !Sub '${PenaltiesTable.Arn}/index/*'
+                - !GetAtt IdempotencyRecordsTable.Arn
+
+  ApiFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ApiFunction}'
+      RetentionInDays: 7
+
+  DoctorsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Doctors
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: doctorId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: doctorId
+          KeyType: HASH
+
+  PatientsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Patients
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: patientId
+          AttributeType: S
+        - AttributeName: identityDocument
+          AttributeType: S
+      KeySchema:
+        - AttributeName: patientId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: IdentityDocumentIndex
+          KeySchema:
+            - AttributeName: identityDocument
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  AppointmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Appointments
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: appointmentId
+          AttributeType: S
+        - AttributeName: doctorId
+          AttributeType: S
+        - AttributeName: patientId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: scheduledAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: appointmentId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: DoctorScheduleIndex
+          KeySchema:
+            - AttributeName: doctorId
+              KeyType: HASH
+            - AttributeName: scheduledAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: PatientScheduleIndex
+          KeySchema:
+            - AttributeName: patientId
+              KeyType: HASH
+            - AttributeName: scheduledAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: StatusScheduleIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: scheduledAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  PenaltiesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Penalties
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: penaltyId
+          AttributeType: S
+        - AttributeName: patientId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: penaltyId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: PatientPenaltyIndex
+          KeySchema:
+            - AttributeName: patientId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  IdempotencyRecordsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: IdempotencyRecords
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: idempotencyKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: idempotencyKey
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+Outputs:
+  ApiUrl:
+    Description: URL publica de API Gateway HTTP API.
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/prod'
+  DoctorsTableName:
+    Value: !Ref DoctorsTable
+  PatientsTableName:
+    Value: !Ref PatientsTable
+  AppointmentsTableName:
+    Value: !Ref AppointmentsTable
+  PenaltiesTableName:
+    Value: !Ref PenaltiesTable
+  IdempotencyRecordsTableName:
+    Value: !Ref IdempotencyRecordsTable
